@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#bf9000">
+<title>EletriC — Projeto Elétrico Predial</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=add,delete,download,upload,print,content_copy,bolt,lightbulb,electrical_services,cable,account_tree,summarize,description,table_chart,fact_check,home,warning,check_circle,error,power,info,menu_book,calculate,meeting_room" rel="stylesheet">
+<style>
+:root{--gold:#bf9000;--gold2:#f1c232;--cream:#fff2cc;--cream2:#ffe599;--dark:#7f6000;--grey:#f3f3f3;--line:#cccccc;--ok:#38761d;--bad:#cc0000;--fn:'Montserrat',Arial,sans-serif}
+*{box-sizing:border-box;margin:0;font-family:var(--fn)}
+body{background:var(--grey);color:#222;min-height:100dvh;font-size:14px}
+button{cursor:pointer;font:inherit}
+.top{position:sticky;top:0;z-index:10;background:var(--gold);color:#fff;display:flex;align-items:center;gap:1rem;padding:.7rem 1.1rem;padding-top:max(.7rem,env(safe-area-inset-top));box-shadow:0 2px 8px #0003}
+.brand{font-weight:800;font-size:1.15rem;letter-spacing:.3px}
+.top .sub{margin-left:auto;opacity:.9;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.tabs{display:flex;gap:.3rem;padding:.6rem .8rem;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:9;margin-top:0}
+.tabs button{display:flex;align-items:center;gap:.35rem;white-space:nowrap;border:0;background:transparent;color:var(--dark);font-weight:600;padding:.5rem .8rem;border-radius:99px}
+.tabs button .material-symbols-rounded{font-size:18px}
+.tabs button.on{background:var(--gold);color:#fff}
+.tabs button:not(.on):hover{background:var(--cream)}
+main{padding:1rem;display:grid;gap:1rem;max-width:1200px;margin:auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:0 1px 2px #0001}
+.card h2{font-size:1rem;color:var(--dark);margin-bottom:.7rem;display:flex;align-items:center;gap:.4rem}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem}
+.bar h2{margin:0}
+.grid{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+label{display:flex;flex-direction:column;gap:.25rem;font-size:.78rem;color:var(--dark);font-weight:600}
+input,select{font:inherit;font-size:.9rem;color:#222;background:#fff;border:0;border-bottom:2px solid var(--gold2);border-radius:6px 6px 0 0;padding:.45rem .5rem;min-width:0;width:100%}
+input:focus,select:focus{outline:0;background:var(--cream);border-color:var(--gold)}
+.btn{display:inline-flex;align-items:center;gap:.35rem;background:var(--gold);color:#fff;border:0;border-radius:99px;padding:.5rem .95rem;font-weight:600}
+.btn.ghost{background:#fff;color:var(--dark);border:1px solid var(--gold)}
+.btn:hover{filter:brightness(1.08)}
+.btn .material-symbols-rounded{font-size:18px}
+.ib{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--bad)}
+.ib:hover{background:#fbe9e9}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th{background:var(--gold);color:#fff;font-weight:600;padding:.5rem .55rem;text-align:left;white-space:nowrap;position:sticky;top:0}
+td{padding:.35rem .5rem;border-bottom:1px solid #eee;white-space:nowrap}
+tr:nth-child(even) td{background:#fffdf5}
+table.inp input,table.inp select{min-width:90px}
+table.inp td:first-child input{min-width:140px}
+.out td b{color:var(--dark)}
+.note{font-size:.78rem;color:#666;margin-top:.6rem;line-height:1.5;white-space:normal}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.6rem}
+.kpi{background:var(--cream);border:1px solid var(--cream2);border-radius:12px;padding:.8rem}
+.kpi small{display:block;color:var(--dark);font-weight:600;font-size:.74rem}
+.kpi b{font-size:1.25rem;color:#3b2d00}
+ul.chk{list-style:none;display:grid;gap:.35rem}
+ul.chk li{display:flex;gap:.45rem;align-items:flex-start;white-space:normal;line-height:1.4}
+ul.chk .material-symbols-rounded{font-size:19px}
+ul.chk .ok .material-symbols-rounded{color:var(--ok)}
+ul.chk .bad .material-symbols-rounded{color:var(--bad)}
+ul.chk .warn .material-symbols-rounded{color:#b45f06}
+.memo{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.2rem;line-height:1.7;text-align:justify;white-space:normal;font-family:Arial,sans-serif;font-size:14px}
+.memo h3{font-family:var(--fn);color:var(--dark);margin:.8rem 0 .3rem;font-size:.95rem}
+.empty{text-align:center;color:var(--dark);padding:1.5rem;font-weight:600}
+#toast{position:fixed;left:50%;bottom:max(1rem,env(safe-area-inset-bottom));transform:translate(-50%,40px);background:var(--dark);color:#fff;padding:.6rem 1.1rem;border-radius:99px;opacity:0;transition:.2s;pointer-events:none;z-index:50}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chip{display:flex;flex-direction:column;gap:.2rem;font-size:.74rem;color:var(--dark);font-weight:600;background:var(--cream);border-radius:8px;padding:.35rem .45rem}
+.chip select{font-size:.8rem}
+.grid label{display:grid;grid-template-rows:2.6em auto;align-content:start}
+table.ctr th,table.ctr td{text-align:center}
+th.wrap{white-space:normal;line-height:1.25;min-width:90px}
+.narrow{width:64px!important;margin:0 auto;text-align:center;display:block}
+.memo table.m-tab{font-family:Arial,sans-serif;font-size:12px;width:100%;margin:.4rem 0 .8rem}
+.memo table.m-tab th{background:var(--cream);color:var(--dark);text-align:left;position:static;font-weight:700}
+.memo table.m-tab th,.memo table.m-tab td{border:1px solid #d9d9d9;padding:.3rem .45rem}
+.memo table.m-tab.ctr th,.memo table.m-tab.ctr td{text-align:center}
+.memo h2{font-family:var(--fn);color:var(--dark);font-size:1.05rem;margin:0 0 .4rem}
+.memo p{margin:.3rem 0}
+.note .material-symbols-rounded{font-size:16px;vertical-align:-3px;color:var(--gold);margin-right:.15rem}
+.memo .pb{height:0}
+@page{size:A4;margin:14mm}
+@media print{.pb{break-before:page}.noprint{display:none!important}.top,.tabs,.noprint,.inp-area{display:none!important}body{background:#fff}main{padding:0}.card{border:0;box-shadow:none}}
+@media(max-width:600px){.top .sub{display:none}.kpi b{font-size:1.05rem}}
+</style>
+</head>
+<body>
+<header class="top"><span class="material-symbols-rounded">bolt</span><span class="brand">EletriC</span><span class="sub" id="obraNome"></span></header>
+<nav class="tabs" id="tabs"></nav>
+<main id="view"></main>
+<input type="file" id="fileIn" accept=".json" hidden>
+<div id="toast"></div>
+
+<script>
+/*CALC_START*/
+/* ===== Tabelas de referência ===== */
+const SECS=[[1.5,15],[2.5,21],[4,28],[6,36],[10,50],[16,68],[25,89],[35,110]]; // seção mm² / Iz (PVC, método B1 — conferir)
+const MIN_SEC={luz:1.5,tug:2.5,tue:2.5};
+const DISJ=[10,16,20,25,32,40,50,63,70,80,100,125,150,175,200];
+const FCA={30:1,35:.94,40:.87,45:.79,50:.71}; // PVC 70 °C — conferir Tabela 40 da NBR 5410
+const FCT=n=>n<=1?1:n==2?.8:n==3?.7:n==4?.65:n==5?.6:n==6?.57:n<=8?.54:n<=11?.5:.45; // agrupamento — conferir Tabela 42
+const RHO=0.0217; // resistividade do cobre a 70 °C (Ω·mm²/m)
+const LIM_DV=4;   // % queda de tensão em circuitos terminais — conferir NBR 5410 6.2.7
+const TIPOS={
+  'Sala':{tug:'geral',dr:false},
+  'Dormitório':{tug:'geral',dr:false},
+  'Escritório':{tug:'geral',dr:false},
+  'Sala de aula':{tug:'geral',dr:false},
+  'Corredor / Escada':{tug:'geral',dr:false},
+  'Cozinha':{tug:'cozinha',dr:true},
+  'Copa / Área de serviço':{tug:'cozinha',dr:true},
+  'Banheiro':{tug:'banheiro',dr:true},
+  'Área externa':{tug:'geral',dr:true},
+  'Outro':{tug:'geral',dr:false}
+};
+// Fator de demanda NBR 5410 (por faixas, cumulativo) — confirmar Tabela 9 no texto da norma
+const FAIXAS=[[1,.86],[1,.75],[1,.66],[1,.59],[1,.52],[1,.45],[1,.40],[1,.35],[1,.31],[1,.27],[Infinity,.24]];
+// Fator único (Tabela 02)
+const FAT_UNICO=[[1,.88],[2,.75],[3,.66],[4,.59],[5,.52],[6,.45],[7,.40],[8,.35],[9,.31],[10,.27],[Infinity,.20]];
+
+const ceil10=v=>Math.ceil(v/10)*10;
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+
+/* ===== Iluminação (NBR 5410 9.5.2.1.2) ===== */
+function luzSala(r,c){
+  const A=+r.area||0;
+  const nbr=A<=6?100:100+Math.floor((A-6)/4)*60;          // mínimo NBR 5410 9.5.2.1.2
+  const pts=Math.max(1,Math.round(+r.pontos||1));
+  const perPt=Math.max(100,ceil10(nbr/pts));
+  return {nbr,pts,perPt,total:perPt*pts};
+}
+/* ===== Tomadas de uso geral (NBR 5410 9.5.2.2) ===== */
+function tugsSala(r,c){
+  const t=(TIPOS[r.tipo]||TIPOS['Outro']).tug,P=+r.perim||0;
+  let list=[];
+  if(t==='banheiro') list=[600];
+  else if(t==='cozinha') list=Array(Math.max(1,Math.ceil(P/3.5))).fill(600); // 1 a cada 3,5 m, 600 VA
+  else{ const n=Math.max(1,Math.ceil(P/5)); for(let i=0;i<n;i++) list.push(i<3?100:50); } // 1 a cada 5 m
+  for(let i=0;i<(+r.tugExtra||0);i++) list.push(100);
+  return {list,va:list.reduce((a,b)=>a+b,0)};
+}
+/* ===== Empacotamento em circuitos ===== */
+function pack(items,limit){
+  const out=[];let cur=null;
+  for(const it of items){
+    if(!cur||(cur.va+it.va>limit&&cur.items.length)){cur={items:[],va:0};out.push(cur);}
+    cur.items.push(it);cur.va+=it.va;
+  }
+  return out;
+}
+/* ===== Dimensionamento do circuito ===== */
+function dimension(ci){
+  let k=SECS.findIndex(s=>s[0]>=MIN_SEC[ci.tipo]);
+  const ic=ci.ip/(ci.fca*ci.fct);
+  const In=DISJ.find(x=>x>=ci.ip);
+  const nmax=iz=>{let m=0;for(let n=1;n<=60;n++){if(FCT(n)*iz*ci.fca>=In)m=n;else break}return m};
+  for(;k<SECS.length;k++){
+    const [s,iz]=SECS[k],izc=iz*ci.fca*ci.fct;
+    const dv=200*RHO*ci.L*ci.ip/(s*ci.V);                  // queda de tensão % (monofásico)
+    if(In&&In<=izc&&dv<=LIM_DV) return {...ci,sec:s,iz,izc,ic,in:In,dv,ok:true,nMax:In?nmax(iz):0};
+  }
+  return {...ci,sec:null,iz:null,izc:null,ic,in:In||null,dv:null,ok:false,nMax:0};
+}
+/* ===== Demanda ===== */
+function demanda(p1kw,p2kw,c){
+  let d1=0;
+  if(c.dMode==='faixas'){
+    let rest=p1kw;
+    for(const [s,f] of FAIXAS){const t=Math.min(rest,s);d1+=t*f;rest-=t;if(rest<=0)break;}
+  }else{
+    const b=FAT_UNICO.find(b=>p1kw<=b[0])||FAT_UNICO.at(-1);
+    d1=p1kw*b[1];
+  }
+  const d2=p2kw*(+c.fTue||1);
+  return {d1,d2,pd:d1+d2};
+}
+
+/* ===== Cálculo geral ===== */
+function calcAll(D){
+  const c=D.cfg,V=+c.V||220,fca=FCA[c.temp]??1;
+  const rooms=D.rooms.map(r=>({r,l:luzSala(r,c),t:tugsSala(r,c)}));
+  const raw=[],autoLuz=[],autoTug=[];
+  const nm=r=>r.nome||'Ambiente';
+  rooms.forEach(x=>{for(let i=0;i<x.l.pts;i++) autoLuz.push({ref:nm(x.r),va:x.l.perPt})});
+  rooms.forEach(x=>x.t.list.forEach(v=>autoTug.push({ref:nm(x.r),va:v})));
+  pack(autoLuz,+c.maxLuz||1000).forEach(g=>raw.push({tipo:'luz',refs:[...new Set(g.items.map(i=>i.ref))],va:g.va,manual:false}));
+  pack(autoTug,+c.maxTug||1500).forEach(g=>raw.push({tipo:'tug',refs:[...new Set(g.items.map(i=>i.ref))],va:g.va,manual:false}));
+  D.equip.forEach(e=>{
+    const name=(e.nome||'Equipamento')+(roomName(D,e.room)?' — '+roomName(D,e.room):'');
+    raw.push({tipo:'tue',refs:[name],va:+e.va||0,manual:false});
+  });
+  const seen={};
+  raw.forEach(g=>{const base=g.tipo+'|'+g.refs.join(',');seen[base]=(seen[base]||0)+1;g.key=seen[base]>1?base+'#'+seen[base]:base});
+  const circs=raw.map((g,i)=>{const nc=+((D.circNc||{})[g.key])||raw.length;return dimension({...g,n:i+1,nCirc:nc,ip:g.va*(+c.fs||1)/V,fca,fct:FCT(nc),L:+c.L||15,V})});
+  const load={R:0,S:0,T:0};
+  circs.forEach(ci=>{
+    ci.fase=D.sistema==='Trifásico'?['R','S','T'].sort((a,b)=>load[a]-load[b])[0]:'R';
+    load[ci.fase]+=ci.va;
+  });
+  const tLuz=sum(rooms,x=>x.l.total),tTug=sum(rooms,x=>x.t.va),tTue=sum(D.equip,e=>+e.va||0);
+  const p1=(tLuz+tTug)/1000,p2=tTue/1000;
+  const dem=demanda(p1,p2,c);
+  const demPlan=demanda(p1,p2,{...c,dMode:'unico'});
+  const iGeral=dem.pd*1000/V;
+  const disjGeral=DISJ.find(x=>x>=iGeral)||null;
+
+  const checks=[];
+  const tipoOf=n=>{const r=D.rooms.find(x=>x.nome===n);return r?TIPOS[r.tipo]:null};
+  circs.forEach(ci=>{
+    if(!ci.ok) checks.push({s:'bad',msg:`Circuito ${ci.n}: nenhuma seção atende (corrente, disjuntor ou queda de tensão). Revise a carga ou o comprimento.`});
+    if(ci.ok&&ci.dv>LIM_DV*.8) checks.push({s:'warn',msg:`Circuito ${ci.n}: queda de tensão de ${ci.dv.toFixed(2)} % está próxima do limite de ${LIM_DV} %.`});
+    const drNeed=ci.tipo==='tug'&&ci.refs.some(n=>tipoOf(n)?.dr);
+    if(drNeed) checks.push({s:'warn',msg:`Circuito ${ci.n} (${ci.tipo==='luz'?'iluminação':'tomadas'}) atende local que exige DR (banheiro, cozinha, área de serviço ou área externa). Confirme a proteção DR (NBR 5410 9.5.3.3).`});
+  });
+  if(D.sistema==='Trifásico'&&circs.length){
+    const v=Object.values(load),avg=v.reduce((a,b)=>a+b,0)/3;
+    if(avg>0&&(Math.max(...v)-Math.min(...v))/avg>.1) checks.push({s:'warn',msg:'Desequilíbrio entre fases acima de 10 %. Revise a distribuição dos circuitos.'});
+  }
+  if(!disjGeral) checks.push({s:'bad',msg:'Corrente de demanda acima de 200 A: dimensionar disjuntor geral fora da tabela.'});
+  if(!D.rooms.length) checks.push({s:'warn',msg:'Nenhum ambiente cadastrado.'});
+  if(!checks.length) checks.push({s:'ok',msg:'Todos os circuitos atendem corrente, disjuntor, seção mínima e queda de tensão.'});
+
+  return {rooms,circs,load,checks,dem,demPlan,tLuz,tTug,tTue,p1,p2,iGeral,disjGeral,V,fca,totalVA:tLuz+tTug+tTue};
+}
+function roomName(D,id){const r=D.rooms.find(x=>x.id===id);return r?r.nome:''}
+/*CALC_END*/
+</script>
+
+<script>
+/* ===== Estado e persistência ===== */
+const NOW=new Date().toLocaleDateString('pt-BR');
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=(n,d=2)=>(+n||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const uid=()=>'i'+Math.random().toString(36).slice(2,9);
+const ic=n=>`<span class="material-symbols-rounded">${n}</span>`;
+const PRESETS=[['Chuveiro elétrico',5500],['Ar-condicionado 9.000 BTUs',2700],['Ar-condicionado 6.000 BTUs',1800],['Micro-ondas',1400],['Máquina de secar roupas',2000],['Geladeira',300],['Forno elétrico',3000]];
+
+function defaults(){return{obra:{prop:'',end:'',area:'',data:NOW,desc:'Projeto Elétrico',resp:'',cargo:'',crea:''},sistema:'Monofásico',
+  cfg:{V:220,temp:30,fs:1,maxLuz:1000,maxTug:1500,L:15,fTue:1,dMode:'faixas'},rooms:[],equip:[]}}
+let P=(()=>{try{return JSON.parse(localStorage.getItem('eletric2'))||defaults()}catch{return defaults()}})();
+let TAB='obra',R;
+const save=()=>{try{localStorage.setItem('eletric2',JSON.stringify(P))}catch{}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)};
+
+function newRoom(){return{id:uid(),nome:'Ambiente '+(P.rooms.length+1),tipo:'Sala',area:'',perim:'',pontos:2,tugExtra:0}}
+function exemplo(){
+  P.obra={...P.obra,prop:'Proprietário (exemplo)',end:'Rua Exemplo, 100',area:'120',desc:'Projeto elétrico — exemplo'};
+  P.rooms=[
+    {id:uid(),nome:'Sala',tipo:'Sala',area:20,perim:18,pontos:3,tugExtra:0},
+    {id:uid(),nome:'Quarto 1',tipo:'Dormitório',area:12,perim:14,pontos:2,tugExtra:0},
+    {id:uid(),nome:'Cozinha',tipo:'Cozinha',area:9,perim:12,pontos:2,tugExtra:0},
+    {id:uid(),nome:'Banheiro',tipo:'Banheiro',area:4.5,perim:8.6,pontos:1,tugExtra:0}];
+  P.equip=[{id:uid(),nome:'Chuveiro elétrico',va:5500,room:P.rooms[3].id},{id:uid(),nome:'Ar-condicionado 9.000 BTUs',va:2700,room:P.rooms[1].id}];
+  save();shell();toast('Exemplo carregado');
+}
+
+/* ===== Navegação ===== */
+const TABS=[['obra','Obra','home'],['amb','Ambientes','meeting_room'],['equip','Equipamentos','power'],['circ','Circuitos','cable'],['dem','Demanda','calculate'],['quadro','Quadro','account_tree'],['memo','Memorial','description'],['norm','Notas NBR','menu_book']];
+
+function shell(){
+  R=calcAll(P);
+  $('#obraNome').textContent=P.obra.desc||'';
+  $('#tabs').innerHTML=TABS.map(([k,l,i])=>`<button class="${k===TAB?'on':''}" data-tab="${k}">${ic(i)}${l}</button>`).join('');
+  $('#view').innerHTML=PAGE[TAB].inputs()+`<div id="out">${PAGE[TAB].out()}</div>`;
+}
+function outs(){R=calcAll(P);$('#obraNome').textContent=P.obra.desc||'';$('#out').innerHTML=PAGE[TAB].out();}
+function afterChange(full){save();if(full)shell();else outs();}
+
+const field=(lbl,inner)=>`<label>${lbl}${inner}</label>`;
+const inNum=(s,k,v,id,step='0.01')=>`<input type="number" step="${step}" data-n data-s="${s}" ${id?`data-id="${id}"`:''} data-k="${k}" value="${v??''}">`;
+const inTxt=(s,k,v,id)=>`<input data-s="${s}" ${id?`data-id="${id}"`:''} data-k="${k}" value="${esc(v)}">`;
+const sel=(s,k,opts,v,id)=>`<select data-s="${s}" ${id?`data-id="${id}"`:''} data-k="${k}">${opts.map(o=>{const [val,lab]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(lab)}</option>`}).join('')}</select>`;
+const emptyMsg=t=>`<div class="card empty">${t}</div>`;
+const checksHTML=arr=>`<ul class="chk">${arr.map(c=>`<li class="${c.s}">${ic(c.s==='ok'?'check_circle':c.s==='warn'?'warning':'error')}<span>${esc(c.msg)}</span></li>`).join('')}</ul>`;
+
+const PAGE={
+  obra:{
+    inputs:()=>{const o=P.obra;return `<section class="card inp-area"><h2>${ic('home')}Dados da obra</h2><div class="grid">
+      ${field('Proprietário',inTxt('obra','prop',o.prop))}
+      ${field('Endereço',inTxt('obra','end',o.end))}
+      ${field('Área (m²)',inNum('obra','area',o.area,null,'0.01'))}
+      ${field('Data',inTxt('obra','data',o.data))}
+      ${field('Descrição',inTxt('obra','desc',o.desc))}
+      ${field('Sistema de distribuição',sel('sis','sistema',['Monofásico','Bifásico','Trifásico'],P.sistema))}
+      ${field('Tensão de circuito (V)',inNum('cfg','V',P.cfg.V,null,'1'))}
+    </div><h2 style="margin-top:1rem">${ic('fact_check')}Responsável técnico</h2><div class="grid">
+      ${field('Responsável',inTxt('obra','resp',o.resp))}
+      ${field('Cargo',inTxt('obra','cargo',o.cargo))}
+      ${field('CREA',inTxt('obra','crea',o.crea))}
+    </div><p class="note">${ic('lightbulb')} O responsável técnico e o CREA aparecem no memorial. Preencha antes de imprimir.</p><div class="row" style="margin-top:1rem"><button class="btn ghost" data-act="example">${ic('lightbulb')}Carregar exemplo</button><button class="btn ghost" data-act="export">${ic('download')}Exportar projeto</button><button class="btn ghost" data-act="import">${ic('upload')}Importar projeto</button></div></section>`},
+    out:()=>`<section class="card"><div class="kpis">
+      <div class="kpi"><small>Ambientes</small><b>${P.rooms.length}</b></div>
+      <div class="kpi"><small>Circuitos</small><b>${R.circs.length}</b></div>
+      <div class="kpi"><small>Potência instalada</small><b>${fmt(R.totalVA/1000,2)} kVA</b></div>
+      <div class="kpi"><small>Demanda provável</small><b>${fmt(R.dem.pd,2)} kW</b></div></div>
+      <p class="note">Os dados ficam salvos neste navegador. Use "Exportar projeto" para guardar uma cópia em arquivo.</p></section>`
+  },
+  amb:{
+    inputs:()=>`<section class="card inp-area"><div class="bar"><h2>${ic('meeting_room')}Ambientes (dependências)</h2><button class="btn" data-act="add-room">${ic('add')}Adicionar ambiente</button></div>
+    ${P.rooms.length?`<div class="scroll"><table class="inp"><thead><tr><th>Nome</th><th>Tipo</th><th>Área m²</th><th>Perímetro m</th><th>Pontos luz</th><th>TUG extra</th><th></th></tr></thead><tbody>
+    ${P.rooms.map(r=>`<tr>
+      <td>${inTxt('room','nome',r.nome,r.id)}</td>
+      <td>${sel('room','tipo',Object.keys(TIPOS),r.tipo,r.id)}</td>
+      <td>${inNum('room','area',r.area,r.id)}</td>
+      <td>${inNum('room','perim',r.perim,r.id)}</td>
+      <td>${inNum('room','pontos',r.pontos,r.id,'1')}</td>
+      <td>${inNum('room','tugExtra',r.tugExtra,r.id,'1')}</td>
+      <td><button class="ib" data-act="del-room" data-id="${r.id}" title="Remover">${ic('delete')}</button></td></tr>`).join('')}
+    </tbody></table></div>`:`<div class="empty">Adicione ambientes ou carregue o exemplo na aba Obra.</div>`}
+    <p class="note">O tipo define a regra de tomadas. A potência de iluminação segue o mínimo da NBR 5410 pela área do ambiente.</p><p class="note">${ic('lightbulb')} Meça o perímetro pelas paredes internas. Em ambientes irregulares, some os trechos ou divida o ambiente em retângulos.</p></section>`,
+    out:()=>{if(!R.rooms.length) return '';return `<section class="card"><h2>${ic('lightbulb')}Iluminação e tomadas por ambiente</h2><div class="scroll"><table class="out"><thead><tr>
+      <th>Ambiente</th><th>Mín. NBR (VA)</th><th>Pontos</th><th>VA por ponto</th><th>Luz de projeto (VA)</th><th>TUG (qtd)</th><th>TUG (VA)</th></tr></thead><tbody>
+      ${R.rooms.map(x=>`<tr><td>${esc(x.r.nome)}</td><td>${x.l.nbr}</td><td>${x.l.pts}</td><td>${x.l.perPt}</td><td><b>${x.l.total}</b></td><td>${x.t.list.length}</td><td>${x.t.va}</td></tr>`).join('')}
+      </tbody></table></div><p class="note">${ic('lightbulb')} Mínimo da NBR 5410: 100 VA até 6 m² e, acima disso, +60 VA a cada 4 m² inteiros. O total é dividido pelos pontos, com mínimo de 100 VA por ponto.</p></section>`}
+  },
+  equip:{
+    inputs:()=>`<section class="card inp-area"><div class="bar"><h2>${ic('power')}Equipamentos (TUE)</h2><div class="row"><select id="presetSel">${PRESETS.map((p,i)=>`<option value="${i}">${esc(p[0])} (${p[1]} VA)</option>`).join('')}</select><button class="btn" data-act="add-eq">${ic('add')}Adicionar</button></div></div>
+    ${P.equip.length?`<div class="scroll"><table class="inp"><thead><tr><th>Equipamento</th><th>Potência (VA)</th><th>Ambiente</th><th></th></tr></thead><tbody>
+    ${P.equip.map(e=>`<tr><td>${inTxt('eq','nome',e.nome,e.id)}</td><td>${inNum('eq','va',e.va,e.id,'1')}</td>
+      <td>${sel('eq','room',[['','—'],...P.rooms.map(r=>[r.id,r.nome])],e.room,e.id)}</td>
+      <td><button class="ib" data-act="del-eq" data-id="${e.id}">${ic('delete')}</button></td></tr>`).join('')}
+    </tbody></table></div>`:`<div class="empty">Nenhum equipamento. Cada TUE recebe circuito exclusivo.</div>`}
+    <p class="note">Potências de referência: edite conforme o equipamento real (placa ou catálogo).</p><p class="note">${ic('lightbulb')} Use a potência da placa do equipamento. Chuveiros e aquecedores costumam exigir circuito exclusivo.</p></section>`,
+    out:()=>`<section class="card"><h2>${ic('power')}Resumo das cargas</h2><div class="kpis">
+      <div class="kpi"><small>Iluminação</small><b>${fmt(R.tLuz,0)} VA</b></div>
+      <div class="kpi"><small>Tomadas de uso geral</small><b>${fmt(R.tTug,0)} VA</b></div>
+      <div class="kpi"><small>Tomadas específicas</small><b>${fmt(R.tTue,0)} VA</b></div>
+      <div class="kpi"><small>Total instalado</small><b>${fmt(R.totalVA,0)} VA</b></div></div>
+      <p class="note">Total em VA (sem fator de potência). </p></section>`
+  },
+  circ:{
+    inputs:()=>`<section class="card inp-area"><h2>${ic('cable')}Critérios de circuito</h2><div class="grid">
+      ${field('Temperatura ambiente (°C)',sel('cfg','temp',Object.keys(FCA),P.cfg.temp))}
+      ${field('Máx. VA por circuito de iluminação',inNum('cfg','maxLuz',P.cfg.maxLuz,null,'1'))}
+      ${field('Máx. VA por circuito de TUG',inNum('cfg','maxTug',P.cfg.maxTug,null,'1'))}
+      ${field('Comprimento médio dos circuitos (m)',inNum('cfg','L',P.cfg.L,null,'0.1'))}
+      ${field('Fator de simultaneidade',inNum('cfg','fs',P.cfg.fs,null,'0.01'))}
+    </div><p class="note">O programa divide a carga em quantos circuitos forem necessários, sem passar do limite de VA. Os limites são critérios de projeto, não valores da norma. Referência em 220 V: 10 A ≈ 2.200 VA; 16 A ≈ 3.520 VA.</p><p class="note">${ic('lightbulb')} O ponto crítico é o trecho do eletroduto com mais circuitos, geralmente o que sai do quadro. Se a bitola subiu só por causa do agrupamento, separar os circuitos em eletrodutos diferentes costuma resolver.</p></section>`,
+    out:()=>`<section class="card"><h2>${ic('cable')}Circuitos</h2>${R.circs.length?`<div class="scroll"><table class="out ctr"><thead><tr><th>Circ.</th><th>Tipo</th><th>Itens</th><th>VA</th><th>Ip (A)</th><th>Ic (A)</th><th class="wrap">Circ. no eletroduto</th><th class="wrap">Máx. circuitos com esta bitola</th><th>Seção</th><th>Disjuntor</th><th>ΔV %</th><th>Fase</th></tr></thead><tbody>
+      ${R.circs.map(c=>`<tr><td>${c.n}</td><td>${c.tipo==='luz'?'Iluminação':c.tipo==='tug'?'TUG':'TUE'}</td><td style="white-space:normal;min-width:180px">${esc(c.refs.join(', '))}</td><td>${c.va}</td><td>${fmt(c.ip,1)}</td><td>${c.ic?fmt(c.ic,1):'—'}</td><td><input class="narrow" type="number" min="1" step="1" data-n data-s="circnc" data-key="${esc(c.key)}" value="${c.nCirc}"></td><td>${c.nMax||'—'}</td><td>${c.sec?c.sec+' mm²':'—'}</td><td>${c.in?c.in+' A':'—'}</td><td>${c.dv!=null?fmt(c.dv,2):'—'}</td><td>${c.fase}</td></tr>`).join('')}
+      </tbody></table></div>`:'<div class="empty">Sem circuitos. Cadastre ambientes ou equipamentos.</div>'}
+      <p class="note">Ip = VA × fs / V. Ic = Ip / (FCA × FCT). FCT pelo número de circuitos no ponto crítico informado em cada linha (padrão: total de circuitos). Máx. circuitos com esta bitola: quantos circuitos podem passar juntos no eletroduto mantendo a seção e o disjuntor. Seção mínima: 1,5 mm² (iluminação), 2,5 mm² (tomadas). Disjuntor: menor valor comercial ≥ Ip e ≤ capacidade corrigida. ΔV = 2·ρ·L·I / (S·V).</p>
+      <h2 style="margin-top:1rem">${ic('fact_check')}Verificações</h2>${checksHTML(R.checks)}</section>`
+  },
+  dem:{
+    inputs:()=>`<section class="card inp-area"><h2>${ic('calculate')}Método de demanda</h2><div class="grid">
+      ${field('Método',sel('cfg','dMode',[['faixas','Por faixas (NBR 5410, cumulativo)'],['unico','Fator único (simplificado)']],P.cfg.dMode))}
+      ${field('Fator de demanda TUE',inNum('cfg','fTue',P.cfg.fTue,null,'0.01'))}
+    </div></section>`,
+    out:()=>{const a=R.dem,b=R.demPlan,p1=R.p1,p2=R.p2;return `<section class="card"><h2>${ic('calculate')}Previsão de demanda</h2>
+      <div class="kpis"><div class="kpi"><small>P1 iluminação + TUG (instalada)</small><b>${fmt(p1,2)} kW</b></div>
+      <div class="kpi"><small>P2 TUE (instalada)</small><b>${fmt(p2,2)} kW</b></div>
+      <div class="kpi"><small>Demanda provável (método escolhido)</small><b>${fmt(a.pd,2)} kW</b></div>
+      <div class="kpi"><small>Corrente de demanda</small><b>${fmt(R.iGeral,1)} A</b></div></div>
+      <h2 style="margin-top:1rem">Comparação de métodos</h2><div class="scroll"><table class="out"><thead><tr><th>Método</th><th>Demanda P1 (kW)</th><th>Demanda P2 (kW)</th><th>Total (kW)</th></tr></thead><tbody>
+      <tr><td>Por faixas (NBR 5410)</td><td>${fmt(R.dem.d1,2)}</td><td>${fmt(R.dem.d2,2)}</td><td><b>${fmt(R.dem.pd,2)}</b></td></tr>
+      <tr><td>Fator único (simplificado)</td><td>${fmt(R.demPlan.d1,2)}</td><td>${fmt(R.demPlan.d2,2)}</td><td><b>${fmt(R.demPlan.pd,2)}</b></td></tr></tbody></table></div>
+      <p class="note">${ic('lightbulb')} Use o método por faixas no projeto. O fator único aplica uma só faixa sobre o total e serve para comparação. Confirme a Tabela 9 da norma antes de adotar o valor final.</p><p class="note">${ic('lightbulb')} O fator único aplica uma só faixa sobre o total e serve para comparação. O método por faixas segue a NBR 5410. Confirme a Tabela 9 da norma antes de adotar o valor final.</p></section>`}
+  },
+  quadro:{
+    inputs:()=>'',
+    out:()=>`<section class="card"><h2>${ic('account_tree')}Quadro de distribuição</h2><div class="kpis">
+      <div class="kpi"><small>Disjuntor geral sugerido</small><b>${R.disjGeral?R.disjGeral+' A':'—'}</b></div>
+      <div class="kpi"><small>Corrente de demanda</small><b>${fmt(R.iGeral,1)} A</b></div>
+      <div class="kpi"><small>Circuitos</small><b>${R.circs.length}</b></div>
+      <div class="kpi"><small>Sistema</small><b>${P.sistema} ${R.V} V</b></div></div>
+      <h2 style="margin-top:1rem">Distribuição por fase</h2><div class="scroll"><table class="out"><thead><tr><th>Fase</th><th>Potência (VA)</th><th>Circuitos</th></tr></thead><tbody>
+      ${['R','S','T'].filter(f=>P.sistema==='Trifásico'||f==='R').map(f=>`<tr><td>${f}</td><td>${fmt(R.load[f],0)}</td><td>${R.circs.filter(c=>c.fase===f).map(c=>c.n).join(', ')||'—'}</td></tr>`).join('')}
+      </tbody></table></div>
+      <h2 style="margin-top:1rem">Lista de disjuntores</h2><div class="scroll"><table class="out"><thead><tr><th>Circ.</th><th>Tipo</th><th>Disjuntor</th><th>DR</th></tr></thead><tbody>
+      ${R.circs.map(c=>`<tr><td>${c.n}</td><td>${c.tipo==='luz'?'Iluminação':c.tipo==='tug'?'TUG':'TUE'}</td><td>${c.in?'Monopolar '+c.in+' A':'—'}</td><td>${c.tipo==='tue'?'—':c.refs.some(n=>{const r=P.rooms.find(x=>x.nome===n);return r&&TIPOS[r.tipo].dr})?'Recomendado':'Avaliar'}</td></tr>`).join('')}
+      </tbody></table></div>
+      <h2 style="margin-top:1rem">Verificações</h2>${checksHTML(R.checks)}<p class="note">${ic('lightbulb')} Confirme o DR nos circuitos marcados como recomendado. O disjuntor geral deve ser coordenado com o ramal de entrada e com a proteção da concessionária.</p></section>`
+  },
+  memo:{
+    inputs:()=>'',
+    out:()=>{
+      const o=P.obra,c=P.cfg,V=R.V,rooms=R.rooms,circs=R.circs;
+      const tipo=t=>t==='luz'?'Iluminação':t==='tug'?'TUG':'TUE';
+      const tab=(head,rows,cls='ctr')=>`<div class="scroll"><table class="m-tab ${cls}"><thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const kv=rows=>`<div class="scroll"><table class="m-tab"><tbody>${rows.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>`;
+      const pts=rooms.reduce((s,x)=>s+x.l.pts,0),nTug=rooms.reduce((s,x)=>s+x.t.list.length,0);
+      const ph=P.sistema.toLowerCase();
+      const dRule=t=>t==='banheiro'?'1 tomada, 600 VA':t==='cozinha'?'1 a cada 3,5 m, 600 VA cada':'1 a cada 5 m; 100 VA nas três primeiras e 50 VA nas demais';
+      const tipoOf=n=>{const r=rooms.find(x=>x.nome===n);return r?TIPOS[r.tipo]:null};
+      const drList=circs.filter(ci=>ci.tipo==='tug'&&ci.refs.some(n=>tipoOf(n)?.dr)).map(ci=>ci.n);
+      const sem=(v,d=2)=>v==null?'—':fmt(v,d);
+
+      const desc=`
+      <h2>${ic('description')}Memorial descritivo</h2>
+      <h3>1. Identificação</h3>
+      ${kv([['Proprietário',esc(o.prop)||'—'],['Endereço',esc(o.end)||'—'],['Área construída',o.area?esc(o.area)+' m²':'—'],['Descrição',esc(o.desc)||'—'],['Data',esc(o.data)||'—']])}
+      <h3>2. Responsável técnico</h3>
+      ${kv([['Responsável',esc(o.resp)||'—'],['Cargo',esc(o.cargo)||'—'],['CREA',esc(o.crea)||'—']])}
+      <h3>3. Objetivo</h3>
+      <p>Este memorial descreve a instalação elétrica de baixa tensão da edificação, dimensionada para as cargas informadas, conforme a ABNT NBR 5410 (instalações elétricas de baixa tensão).</p>
+      <h3>4. Caracterização da instalação</h3>
+      <p>Instalação em sistema ${ph}, tensão de ${V} V, com ${rooms.length} ambiente(s), ${pts} ponto(s) de iluminação, ${nTug} tomada(s) de uso geral e ${P.equip.length} equipamento(s) de uso específico. A potência total instalada é de <b>${fmt(R.totalVA,0)} VA</b>, com demanda provável de <b>${fmt(R.dem.pd,2)} kW</b> (${P.cfg.dMode==='faixas'?'método por faixas da NBR 5410':'fator único, simplificado'}).</p>
+      <h3>5. Ambientes</h3>
+      ${tab(['Ambiente','Tipo','Área (m²)','Perímetro (m)'],rooms.map(x=>[esc(x.r.nome),esc(x.r.tipo),sem(+x.r.area),sem(+x.r.perim)]))}
+      <h3>6. Iluminação</h3>
+      <p>Cada ambiente recebe os pontos de luz indicados no quadro abaixo, com potência por ponto calculada a partir do mínimo da NBR 5410 (100 VA até 6 m²; acima disso, 60 VA a cada 4 m² inteiros). Os pontos são distribuídos automaticamente entre os circuitos de iluminação, respeitando o limite de ${fmt(c.maxLuz,0)} VA por circuito.</p>
+      ${tab(['Ambiente','Pontos de luz','Potência por ponto (VA)','Total (VA)'],rooms.map(x=>[esc(x.r.nome),x.l.pts,x.l.perPt,x.l.total]))}
+      <h3>7. Tomadas de uso geral</h3>
+      <p>As tomadas seguem as regras de quantidade e potência mínima da NBR 5410: banheiros com 600 VA; cozinhas e áreas de serviço com uma tomada a cada 3,5 m de perímetro, de 600 VA cada; demais ambientes com uma tomada a cada 5 m de perímetro. Os circuitos são formados automaticamente, respeitando o limite de ${fmt(c.maxTug,0)} VA por circuito.</p>
+      ${tab(['Ambiente','Regra aplicada','Quantidade','Potência por tomada (VA)'],rooms.map(x=>[esc(x.r.nome),dRule((TIPOS[x.r.tipo]||TIPOS['Outro']).tug==='banheiro'?'banheiro':(TIPOS[x.r.tipo]||TIPOS['Outro']).tug==='cozinha'?'cozinha':'geral'),x.t.list.length,x.t.list.join(', ')||'—']))}
+      <h3>8. Equipamentos de uso específico</h3>
+      ${P.equip.length?tab(['Equipamento','Potência (VA)','Ambiente'],P.equip.map(e=>[esc(e.nome),fmt(+e.va||0,0),esc(roomName(P,e.room)||'—')])):'<p>Não há equipamentos de uso específico previstos.</p>'}
+      <h3>9. Circuitos e proteção</h3>
+      ${tab(['Circuito','Tipo','Potência (VA)','Seção (mm²)','Disjuntor (A)','Queda de tensão (%)'],circs.map(ci=>[ci.n,tipo(ci.tipo),ci.va,sem(ci.sec,1),ci.in??'—',sem(ci.dv)]))}
+      <h3>10. Quadro de distribuição</h3>
+      <p>Disjuntor geral sugerido de <b>${R.disjGeral?R.disjGeral+' A':'a definir'}</b> para corrente de demanda de ${fmt(R.iGeral,1)} A. Distribuição por fase: ${['R','S','T'].filter(f=>ph==='trifásico'||f==='R').map(f=>`fase ${f} com ${fmt(R.load[f],0)} VA`).join('; ')}.${drList.length?` Os circuitos ${drList.join(', ')} devem ser protegidos por dispositivo DR (NBR 5410, 9.5.3.3).`:''}</p>
+      <h3>11. Condutores e eletrodutos</h3>
+      <p>Condutores de cobre com isolação para 70 °C, seção mínima de 1,5 mm² para iluminação e 2,5 mm² para tomadas. Eletrodutos dimensionados com taxa de ocupação de 40%. Os trajetos devem ser conferidos com o projeto arquitetônico.</p>
+      <h3>12. Observações</h3>
+      <p>Os dimensionamentos devem ser conferidos com o projeto arquitetônico e com as demais disciplinas. Este memorial não substitui a verificação do responsável técnico.</p>`;
+
+      const calc=`
+      <div class="pb"></div>
+      <h2>${ic('calculate')}Memorial de cálculo</h2>
+      <h3>1. Premissas</h3>
+      ${kv([['Tensão de circuito',V+' V'],['Sistema',P.sistema],['Temperatura ambiente',c.temp+' °C (FCA = '+fmt(R.fca,2)+')'],['Fator de simultaneidade (fs)',fmt(c.fs,2)],['Limite de queda de tensão',LIM_DV+' % (circuitos terminais)'],['Resistividade do cobre',RHO+' Ω·mm²/m (70 °C)'],['Método de demanda',c.dMode==='faixas'?'Por faixas (NBR 5410)':'Fator único (simplificado)']])}
+      <h3>2. Iluminação</h3>
+      <p>Potência mínima da NBR 5410: 100 VA para área até 6 m²; acima disso, 100 VA + 60 VA a cada 4 m² inteiros. O total do ambiente é dividido pelos pontos de luz, com mínimo de 100 VA por ponto, arredondado para cima em 10 VA.</p>
+      ${tab(['Ambiente','A (m²)','Mín. NBR (VA)','Pontos','VA por ponto','Total (VA)'],rooms.map(x=>[esc(x.r.nome),sem(+x.r.area),x.l.nbr,x.l.pts,x.l.perPt,x.l.total]))}
+      <h3>3. Tomadas de uso geral</h3>
+      <p>Quantidade pela regra do tipo de ambiente sobre o perímetro P: banheiro 1 tomada; cozinha e área de serviço ⌈P/3,5⌉ tomadas de 600 VA; demais ambientes ⌈P/5⌉ tomadas, com 100 VA nas três primeiras e 50 VA nas demais.</p>
+      ${tab(['Ambiente','Perímetro (m)','Regra','Quantidade','Total (VA)'],rooms.map(x=>[esc(x.r.nome),sem(+x.r.perim),dRule((TIPOS[x.r.tipo]||TIPOS['Outro']).tug==='banheiro'?'banheiro':(TIPOS[x.r.tipo]||TIPOS['Outro']).tug==='cozinha'?'cozinha':'geral'),x.t.list.length,x.t.va]))}
+      <h3>4. Dimensionamento dos circuitos</h3>
+      <p>Corrente de projeto: Ip = VA · fs / V. Corrente corrigida: Ic = Ip / (FCA · FCT), com FCT pelo número de circuitos no ponto crítico do eletroduto. Seção: menor bitola com Iz · FCA · FCT ≥ Ip e disjuntor In com Ip ≤ In ≤ Iz · FCA · FCT. Queda de tensão: ΔV % = 200 · ρ · L · Ip / (S · V), com L = ${fmt(c.L,1)} m.</p>
+      ${tab(['Circ.','Tipo','VA','Ip (A)','FCA','FCT','nº circ.','Ic (A)','Iz corr. (A)','Seção (mm²)','In (A)','ΔV %','Máx. circ. com bitola'],circs.map(ci=>[ci.n,tipo(ci.tipo),ci.va,sem(ci.ip,1),sem(ci.fca,2),sem(ci.fct,2),ci.nCirc,sem(ci.ic,1),sem(ci.izc,1),sem(ci.sec,1),ci.in??'—',sem(ci.dv),ci.nMax||'—']))}
+      <h3>5. Demanda</h3>
+      <p>P1 = potência instalada de iluminação e TUG; P2 = potência das tomadas específicas. Por faixas: demanda de P1 = Σ fᵢ · pᵢ, com as faixas de potência da NBR 5410, cumulativas. Fator único: demanda de P1 = P1 · f, com f da faixa do total. Demanda provável PD = demanda(P1) + demanda(P2). Corrente de demanda: Id = PD · 1000 / V.</p>
+      ${kv([['P1 (kW)',fmt(R.p1,2)],['P2 (kW)',fmt(R.p2,2)],['Demanda P1, por faixas (kW)',fmt(R.dem.d1,2)],['Demanda P1, fator único (kW)',fmt(R.demPlan.d1,2)],['PD por faixas (kW)',fmt(R.dem.pd,2)],['PD fator único (kW)',fmt(R.demPlan.pd,2)],['Id (A)',fmt(R.iGeral,1)],['Disjuntor geral',R.disjGeral?R.disjGeral+' A':'—']])}
+      <h3>6. Quadro e fases</h3>
+      ${tab(['Fase','Potência (VA)','Circuitos'],['R','S','T'].filter(f=>ph==='trifásico'||f==='R').map(f=>[f,fmt(R.load[f],0),circs.filter(ci=>ci.fase===f).map(ci=>ci.n).join(', ')||'—']))}
+      <h3>7. Verificações</h3>
+      ${checksHTML(R.checks)}`;
+
+      return `<section class="card"><div class="bar noprint"><h2>${ic('description')}Memorial</h2><button class="btn" data-act="print">${ic('print')}Imprimir / PDF</button></div>
+      <p class="note noprint">${ic('lightbulb')} Para tirar o cabeçalho e o rodapé do navegador, desmarque “Cabeçalhos e rodapés” nas opções de impressão. Em celular, use “Salvar como PDF”.</p>
+      <div class="memo">${desc}${calc}</div></section>`;
+    }
+  },
+  norm:{
+    inputs:()=>'',
+    out:()=>`<section class="card"><h2>${ic('menu_book')}Premissas e pontos a conferir</h2>
+    <div class="note" style="font-size:.86rem;color:#333">
+    <p><b>Iluminação:</b> potência mínima de 100 VA para área até 6 m² e de 100 VA + 60 VA a cada 4 m² inteiros acima disso (NBR 5410, 9.5.2.1.2). Mínimo de 100 VA por ponto de luz.</p>
+    <p><b>Tomadas de uso geral:</b> 600 VA em banheiros, cozinhas e áreas de serviço; 1 tomada a cada 3,5 m (cozinhas) ou 5 m (demais). Para salas e dormitórios, 100 VA nas três primeiras e 50 VA nas demais (NBR 5410, 9.5.2.2). Confira a redação da norma.</p>
+    <p><b>Seção mínima:</b> 1,5 mm² para iluminação e 2,5 mm² para tomadas (NBR 5410, 6.2.6).</p>
+    <p><b>Capacidade de corrente:</b> valores de referência para PVC, método B1, 70 °C. Confira contra a Tabela 36 da norma antes de emitir ART.</p>
+    <p><b>Fatores de correção:</b> FCA para 30 °C, 35 °C, 40 °C, 45 °C e 50 °C. FCT pelo número de circuitos no ponto crítico do eletroduto, informado em cada circuito. Sem informação, o padrão é o total de circuitos (caso mais conservador). Confira as Tabelas 40 e 42.</p>
+    <p><b>Queda de tensão:</b> limite de 4 % em circuitos terminais (NBR 5410, 6.2.7).</p>
+    <p><b>DR:</b> recomendado para banheiros, cozinhas, áreas de serviço e áreas externas (NBR 5410, 5.1.2.3 e 9.5.3.3). Confirme os casos exigidos.</p>
+    <p><b>Demanda:</b> escolha o método na aba Demanda. O método por faixas é o da NBR 5410; o fator único é uma simplificação, útil só para comparação.</p>
+    <p><b>Limites de projeto:</b> carga máxima por circuito, comprimento médio e simultaneidade são critérios configuráveis, não valores normativos.</p>
+    <p><b>Ainda não contemplado:</b> cálculo de curto-circuito, dimensionamento de eletrodutos, quadros de distribuição com barramento, aterramento e DPS. Esses itens devem ser verificados pelo responsável técnico.</p>
+    </div></section>`
+  }
+};
+
+/* ===== Eventos ===== */
+document.addEventListener('input',e=>{const t=e.target,s=t.dataset.s;if(!s)return;bind(t,s);if(s==='circnc'){save();return}afterChange(false)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='fileIn'){return importFile(t)}if(t.id==='presetSel')return;const s=t.dataset.s;if(!s)return;bind(t,s);const structural=s==='room'&&t.dataset.k==='tipo';afterChange(structural||s==='eq'&&t.dataset.k==='room'||s==='sis')});
+function bind(t,s){
+  const k=t.dataset.k;let v=t.dataset.n!==undefined?parseFloat(String(t.value).replace(',','.')):t.value;
+  if(t.dataset.n!==undefined&&isNaN(v)) v=0;
+  if(s==='obra') P.obra[k]=v;
+  else if(s==='cfg') P.cfg[k]=t.dataset.n!==undefined?v:(k==='temp'||k==='dMode'?(k==='temp'?+v:v):v);
+  else if(s==='room'){const r=P.rooms.find(x=>x.id===t.dataset.id);if(r)r[k]=v;}
+  else if(s==='eq'){const q=P.equip.find(x=>x.id===t.dataset.id);if(q)q[k]=v;}
+  else if(s==='circnc'){P.circNc=P.circNc||{};P.circNc[t.dataset.key]=v}
+  else if(s==='sis') P.sistema=t.value;
+}
+document.addEventListener('click',e=>{
+  const tab=e.target.closest('[data-tab]');if(tab){TAB=tab.dataset.tab;shell();window.scrollTo({top:0});return}
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='add-room'){P.rooms.push(newRoom());afterChange(true);return}
+  if(a==='del-room'){P.rooms=P.rooms.filter(r=>r.id!==b.dataset.id);P.equip.forEach(q=>{if(q.room===b.dataset.id)q.room=''});afterChange(true);return}
+  if(a==='add-eq'){const p=PRESETS[+$('#presetSel').value]||PRESETS[0];P.equip.push({id:uid(),nome:p[0],va:p[1],room:P.rooms[0]?.id||''});afterChange(true);return}
+  if(a==='del-eq'){P.equip=P.equip.filter(q=>q.id!==b.dataset.id);afterChange(true);return}
+  if(a==='example'){exemplo();return}
+  if(a==='print'){window.print();return}
+  if(a==='export'){const blob=new Blob([JSON.stringify(P,null,2)],{type:'application/json'});const u=URL.createObjectURL(blob);const x=document.createElement('a');x.href=u;x.download='EletriC - '+(P.obra.desc||'projeto')+'.json';x.click();setTimeout(()=>URL.revokeObjectURL(u),1000);return}
+  if(a==='import'){$('#fileIn').click();return}
+});
+function importFile(input){
+  const f=input.files[0];if(!f)return;
+  f.text().then(t=>{const d=JSON.parse(t);if(!d.rooms||!d.cfg)throw 0;P=d;save();shell();toast('Projeto importado')}).catch(()=>toast('Arquivo inválido'));
+  input.value='';
+}
+shell();
+</script>
+</body>
+</html>
