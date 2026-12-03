@@ -197,7 +197,8 @@ function calcAll(D){
   const p1=(tLuz+tTug)/1000,p2=tTue/1000;
   const dem=demanda(p1,p2,c);
   const demPlan=demanda(p1,p2,{...c,dMode:'unico'});
-  const iGeral=dem.pd*1000/V;
+  const trif=D.sistema==='Trifásico',fp=+c.fp>0?+c.fp:0.92,Vger=trif?(+c.Vlinha||380):V;
+  const iGeral=dem.pd*1000/((trif?Math.sqrt(3):1)*Vger*fp);   // Id = PD/(√3·V·fp) trifásico; PD/(V·fp) mono/bifásico
   const disjGeral=DISJ.find(x=>x>=iGeral)||null;
 
   const checks=[];
@@ -216,7 +217,7 @@ function calcAll(D){
   if(!D.rooms.length) checks.push({s:'warn',msg:'Nenhum ambiente cadastrado.'});
   if(!checks.length) checks.push({s:'ok',msg:'Todos os circuitos atendem corrente, disjuntor, seção mínima e queda de tensão.'});
 
-  return {rooms,circs,load,checks,dem,demPlan,tLuz,tTug,tTue,p1,p2,iGeral,disjGeral,V,fca,totalVA:tLuz+tTug+tTue};
+  return {rooms,circs,load,checks,dem,demPlan,tLuz,tTug,tTue,p1,p2,iGeral,disjGeral,V,fca,fp,Vger,trif,totalVA:tLuz+tTug+tTue};
 }
 function roomName(D,id){const r=D.rooms.find(x=>x.id===id);return r?r.nome:''}
 /*CALC_END*/
@@ -233,7 +234,7 @@ const ic=n=>`<span class="material-symbols-rounded">${n}</span>`;
 const PRESETS=[['Chuveiro elétrico',5500],['Ar-condicionado 9.000 BTUs',2700],['Ar-condicionado 6.000 BTUs',1800],['Micro-ondas',1400],['Máquina de secar roupas',2000],['Geladeira',300],['Forno elétrico',3000]];
 
 function defaults(){return{obra:{prop:'',end:'',area:'',data:NOW,desc:'Projeto Elétrico',resp:'',cargo:'',crea:''},sistema:'Monofásico',
-  cfg:{V:220,temp:30,fs:1,maxLuz:1000,maxTug:1500,L:15,fTue:1,dMode:'faixas'},rooms:[],equip:[]}}
+  cfg:{V:220,temp:30,fs:1,maxLuz:1000,maxTug:1500,L:15,fTue:1,dMode:'faixas',fp:.92,Vlinha:380},rooms:[],equip:[]}}
 let P=(()=>{try{return JSON.parse(localStorage.getItem('eletric2'))||defaults()}catch{return defaults()}})();
 let TAB='obra',R;
 const save=()=>{try{localStorage.setItem('eletric2',JSON.stringify(P))}catch{}};
@@ -342,7 +343,7 @@ const PAGE={
   dem:{
     inputs:()=>`<section class="card inp-area"><h2>${ic('calculate')}Método de demanda</h2><div class="grid">
       ${field('Método',sel('cfg','dMode',[['faixas','Por faixas (NBR 5410, cumulativo)'],['unico','Fator único (simplificado)']],P.cfg.dMode))}
-      ${field('Fator de demanda TUE',inNum('cfg','fTue',P.cfg.fTue,null,'0.01'))}
+      ${field('Fator de demanda TUE',inNum('cfg','fTue',P.cfg.fTue,null,'0.01'))}${field('Fator de potência',inNum('cfg','fp',P.cfg.fp??0.92,null,'0.01'))}${field('Tensão de linha (V) — só trifásico',inNum('cfg','Vlinha',P.cfg.Vlinha??380,null,'1'))}
     </div></section>`,
     out:()=>{const a=R.dem,b=R.demPlan,p1=R.p1,p2=R.p2;return `<section class="card"><h2>${ic('calculate')}Previsão de demanda</h2>
       <div class="kpis"><div class="kpi"><small>P1 iluminação + TUG (instalada)</small><b>${fmt(p1,2)} kW</b></div>
@@ -352,7 +353,7 @@ const PAGE={
       <h2 style="margin-top:1rem">Comparação de métodos</h2><div class="scroll"><table class="out"><thead><tr><th>Método</th><th>Demanda P1 (kW)</th><th>Demanda P2 (kW)</th><th>Total (kW)</th></tr></thead><tbody>
       <tr><td>Por faixas (NBR 5410)</td><td>${fmt(R.dem.d1,2)}</td><td>${fmt(R.dem.d2,2)}</td><td><b>${fmt(R.dem.pd,2)}</b></td></tr>
       <tr><td>Fator único (simplificado)</td><td>${fmt(R.demPlan.d1,2)}</td><td>${fmt(R.demPlan.d2,2)}</td><td><b>${fmt(R.demPlan.pd,2)}</b></td></tr></tbody></table></div>
-      <p class="note">${ic('lightbulb')} Use o método por faixas no projeto. O fator único aplica uma só faixa sobre o total e serve para comparação. Confirme a Tabela 9 da norma antes de adotar o valor final.</p><p class="note">${ic('lightbulb')} O fator único aplica uma só faixa sobre o total e serve para comparação. O método por faixas segue a NBR 5410. Confirme a Tabela 9 da norma antes de adotar o valor final.</p></section>`}
+      <p class="note">${ic('lightbulb')} Corrente de demanda: Id = PD / (√3 · V linha · fp) em sistema trifásico, e Id = PD / (V · fp) em monofásico e bifásico. Em trifásico, usa-se ${fmt(R.Vger,0)} V e fp ${fmt(R.fp,2)}; Id = ${fmt(R.iGeral,1)} A.</p><p class="note">${ic('lightbulb')} Use o método por faixas no projeto. O fator único aplica uma só faixa sobre o total e serve para comparação. Confirme a Tabela 9 da norma antes de adotar o valor final.</p><p class="note">${ic('lightbulb')} O fator único aplica uma só faixa sobre o total e serve para comparação. O método por faixas segue a NBR 5410. Confirme a Tabela 9 da norma antes de adotar o valor final.</p></section>`}
   },
   quadro:{
     inputs:()=>'',
@@ -416,7 +417,7 @@ const PAGE={
       <div class="pb"></div>
       <h2>${ic('calculate')}Memorial de cálculo</h2>
       <h3>1. Premissas</h3>
-      ${kv([['Tensão de circuito',V+' V'],['Sistema',P.sistema],['Temperatura ambiente',c.temp+' °C (FCA = '+fmt(R.fca,2)+')'],['Fator de simultaneidade (fs)',fmt(c.fs,2)],['Limite de queda de tensão',LIM_DV+' % (circuitos terminais)'],['Resistividade do cobre',RHO+' Ω·mm²/m (70 °C)'],['Método de demanda',c.dMode==='faixas'?'Por faixas (NBR 5410)':'Fator único (simplificado)']])}
+      ${kv([['Tensão de circuito',V+' V'],['Sistema',P.sistema],['Fator de potência (corrente de demanda)',fmt(c.fp??0.92,2)],['Tensão usada na corrente de demanda',fmt(R.Vger,0)+' V'+(R.trif?' (linha)':'')],['Temperatura ambiente',c.temp+' °C (FCA = '+fmt(R.fca,2)+')'],['Fator de simultaneidade (fs)',fmt(c.fs,2)],['Limite de queda de tensão',LIM_DV+' % (circuitos terminais)'],['Resistividade do cobre',RHO+' Ω·mm²/m (70 °C)'],['Método de demanda',c.dMode==='faixas'?'Por faixas (NBR 5410)':'Fator único (simplificado)']])}
       <h3>2. Iluminação</h3>
       <p>Potência mínima da NBR 5410: 100 VA para área até 6 m²; acima disso, 100 VA + 60 VA a cada 4 m² inteiros. O total do ambiente é dividido pelos pontos de luz, com mínimo de 100 VA por ponto, arredondado para cima em 10 VA.</p>
       ${tab(['Ambiente','A (m²)','Mín. NBR (VA)','Pontos','VA por ponto','Total (VA)'],rooms.map(x=>[esc(x.r.nome),sem(+x.r.area),x.l.nbr,x.l.pts,x.l.perPt,x.l.total]))}
@@ -427,7 +428,7 @@ const PAGE={
       <p>Corrente de projeto: Ip = VA · fs / V. Corrente corrigida: Ic = Ip / (FCA · FCT), com FCT pelo número de circuitos no ponto crítico do eletroduto. Seção: menor bitola com Iz · FCA · FCT ≥ Ip e disjuntor In com Ip ≤ In ≤ Iz · FCA · FCT. Queda de tensão: ΔV % = 200 · ρ · L · Ip / (S · V), com L = ${fmt(c.L,1)} m.</p>
       ${tab(['Circ.','Tipo','VA','Ip (A)','FCA','FCT','nº circ.','Ic (A)','Iz corr. (A)','Seção (mm²)','In (A)','ΔV %','Máx. circ. com bitola'],circs.map(ci=>[ci.n,tipo(ci.tipo),ci.va,sem(ci.ip,1),sem(ci.fca,2),sem(ci.fct,2),ci.nCirc,sem(ci.ic,1),sem(ci.izc,1),sem(ci.sec,1),ci.in??'—',sem(ci.dv),ci.nMax||'—']))}
       <h3>5. Demanda</h3>
-      <p>P1 = potência instalada de iluminação e TUG; P2 = potência das tomadas específicas. Por faixas: demanda de P1 = Σ fᵢ · pᵢ, com as faixas de potência da NBR 5410, cumulativas. Fator único: demanda de P1 = P1 · f, com f da faixa do total. Demanda provável PD = demanda(P1) + demanda(P2). Corrente de demanda: Id = PD · 1000 / V.</p>
+      <p>P1 = potência instalada de iluminação e TUG; P2 = potência das tomadas específicas. Por faixas: demanda de P1 = Σ fᵢ · pᵢ, com as faixas de potência da NBR 5410, cumulativas. Fator único: demanda de P1 = P1 · f, com f da faixa do total. Demanda provável PD = demanda(P1) + demanda(P2). Corrente de demanda: Id = PD · 1000 / (V · fp) em monofásico e bifásico, e Id = PD · 1000 / (√3 · V · fp) em trifásico, com V a tensão de linha.</p>
       ${kv([['P1 (kW)',fmt(R.p1,2)],['P2 (kW)',fmt(R.p2,2)],['Demanda P1, por faixas (kW)',fmt(R.dem.d1,2)],['Demanda P1, fator único (kW)',fmt(R.demPlan.d1,2)],['PD por faixas (kW)',fmt(R.dem.pd,2)],['PD fator único (kW)',fmt(R.demPlan.pd,2)],['Id (A)',fmt(R.iGeral,1)],['Disjuntor geral',R.disjGeral?R.disjGeral+' A':'—']])}
       <h3>6. Quadro e fases</h3>
       ${tab(['Fase','Potência (VA)','Circuitos'],['R','S','T'].filter(f=>ph==='trifásico'||f==='R').map(f=>[f,fmt(R.load[f],0),circs.filter(ci=>ci.fase===f).map(ci=>ci.n).join(', ')||'—']))}
