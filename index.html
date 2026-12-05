@@ -76,6 +76,7 @@ th.wrap{white-space:normal;line-height:1.25;min-width:90px}
 .note .material-symbols-rounded{font-size:16px;vertical-align:-3px;color:var(--gold);margin-right:.15rem}
 .memo .pb{height:0}
 @page{size:A4;margin:14mm}
+.tag{background:var(--cream);color:var(--dark);border-radius:6px;padding:.05rem .35rem;font-weight:700}
 @media print{.pb{break-before:page}.noprint{display:none!important}.top,.tabs,.noprint,.inp-area{display:none!important}body{background:#fff}main{padding:0}.card{border:0;box-shadow:none}}
 @media(max-width:600px){.top .sub{display:none}.kpi b{font-size:1.05rem}}
 </style>
@@ -175,16 +176,30 @@ function demanda(p1kw,p2kw,c){
 function calcAll(D){
   const c=D.cfg,V=+c.V||220,fca=FCA[c.temp]??1;
   const rooms=D.rooms.map(r=>({r,l:luzSala(r,c),t:tugsSala(r,c)}));
-  const raw=[],autoLuz=[],autoTug=[];
   const nm=r=>r.nome||'Ambiente';
-  rooms.forEach(x=>{for(let i=0;i<x.l.pts;i++) autoLuz.push({ref:nm(x.r),va:x.l.perPt})});
-  rooms.forEach(x=>x.t.list.forEach(v=>autoTug.push({ref:nm(x.r),va:v})));
-  pack(autoLuz,+c.maxLuz||1000).forEach(g=>raw.push({tipo:'luz',refs:[...new Set(g.items.map(i=>i.ref))],va:g.va,manual:false}));
-  pack(autoTug,+c.maxTug||1500).forEach(g=>raw.push({tipo:'tug',refs:[...new Set(g.items.map(i=>i.ref))],va:g.va,manual:false}));
-  D.equip.forEach(e=>{
-    const name=(e.nome||'Equipamento')+(roomName(D,e.room)?' — '+roomName(D,e.room):'');
-    raw.push({tipo:'tue',refs:[name],va:+e.va||0,manual:false});
+  const luzFix=new Map(),tugFix=new Map(),autoLuz=[],autoTug=[],raw=[];
+  const grp=(m,k)=>{if(!m.has(k))m.set(k,{num:+k,refs:new Set(),va:0});return m.get(k)};
+  rooms.forEach(x=>{
+    if(x.r.gLuz){const g=grp(luzFix,x.r.gLuz);g.refs.add(nm(x.r));g.va+=x.l.total}   // ambiente fixado: todos os pontos no mesmo circuito
+    else for(let i=0;i<x.l.pts;i++) autoLuz.push({ref:nm(x.r),va:x.l.perPt});
+    if(x.r.gTug){const g=grp(tugFix,x.r.gTug);g.refs.add(nm(x.r));g.va+=x.t.va}
+    else x.t.list.forEach(v=>autoTug.push({ref:nm(x.r),va:v}));
   });
+  // circuitos fixados mantêm o número escolhido; os automáticos ocupam os próximos números livres
+  const monta=(tipo,fix,auto,limite)=>{
+    const usados=new Set([...fix.values()].map(g=>g.num));let n=1;
+    const livre=()=>{while(usados.has(n))n++;usados.add(n);return n};
+    const lista=[...fix.values()].map(g=>({tipo,grupo:g.num,refs:[...g.refs],va:g.va,manual:true,limitOver:g.va>limite}));
+    pack(auto,limite).forEach(g=>lista.push({tipo,grupo:livre(),refs:[...new Set(g.items.map(i=>i.ref))],va:g.va,manual:false}));
+    return lista.sort((a,b)=>a.grupo-b.grupo);
+  };
+  raw.push(...monta('luz',luzFix,autoLuz,+c.maxLuz||1000),...monta('tug',tugFix,autoTug,+c.maxTug||1500));
+  D.equip.forEach((e,i)=>{
+    const name=(e.nome||'Equipamento')+(roomName(D,e.room)?' — '+roomName(D,e.room):'');
+    raw.push({tipo:'tue',grupo:i+1,refs:[name],va:+e.va||0,manual:false});
+  });
+  const PREF={luz:'L',tug:'T',tue:'E'};
+  raw.forEach(g=>{g.label=PREF[g.tipo]+g.grupo});
   const seen={};
   raw.forEach(g=>{const base=g.tipo+'|'+g.refs.join(',');seen[base]=(seen[base]||0)+1;g.key=seen[base]>1?base+'#'+seen[base]:base});
   const circs=raw.map((g,i)=>{const nc=+((D.circNc||{})[g.key])||raw.length;return dimension({...g,n:i+1,nCirc:nc,ip:g.va*(+c.fs||1)/V,fca,fct:FCT(nc),L:+c.L||15,V})});
@@ -204,6 +219,7 @@ function calcAll(D){
   const checks=[];
   const tipoOf=n=>{const r=D.rooms.find(x=>x.nome===n);return r?TIPOS[r.tipo]:null};
   circs.forEach(ci=>{
+    if(ci.limitOver) checks.push({s:'warn',msg:`Circuito ${ci.n} (${ci.label}): carga de ${ci.va} VA acima do limite configurado. Mova algum ambiente para outro circuito.`});
     if(!ci.ok) checks.push({s:'bad',msg:`Circuito ${ci.n}: nenhuma seção atende (corrente, disjuntor ou queda de tensão). Revise a carga ou o comprimento.`});
     if(ci.ok&&ci.dv>LIM_DV*.8) checks.push({s:'warn',msg:`Circuito ${ci.n}: queda de tensão de ${ci.dv.toFixed(2)} % está próxima do limite de ${LIM_DV} %.`});
     const drNeed=ci.tipo==='tug'&&ci.refs.some(n=>tipoOf(n)?.dr);
@@ -271,6 +287,22 @@ const sel=(s,k,opts,v,id)=>`<select data-s="${s}" ${id?`data-id="${id}"`:''} dat
 const emptyMsg=t=>`<div class="card empty">${t}</div>`;
 const checksHTML=arr=>`<ul class="chk">${arr.map(c=>`<li class="${c.s}">${ic(c.s==='ok'?'check_circle':c.s==='warn'?'warning':'error')}<span>${esc(c.msg)}</span></li>`).join('')}</ul>`;
 
+function circInputs(){
+  if(!R.rooms.length) return '';
+  const opcoes=tipo=>{
+    const pref=tipo==='luz'?'L':'T';
+    const exist=R.circs.filter(c=>c.tipo===tipo);
+    const max=Math.min(12,Math.max(0,...exist.map(c=>c.grupo))+1);
+    const arr=[['','Automático']];
+    for(let n=1;n<=max;n++){const c=exist.find(x=>x.grupo===n);arr.push([String(n),pref+n+(c?' — '+c.refs.join(', '):' (novo)')])}
+    return arr;
+  };
+  const oL=opcoes('luz'),oT=opcoes('tug');
+  const rows=R.rooms.map(x=>`<tr><td>${esc(x.r.nome)}</td><td>${sel('room','gLuz',oL,x.r.gLuz||'',x.r.id)}</td><td>${sel('room','gTug',oT,x.r.gTug||'',x.r.id)}</td></tr>`).join('');
+  return `<section class="card inp-area"><h2>${ic('account_tree')}Ambientes por circuito</h2>
+  <div class="scroll"><table class="inp"><thead><tr><th>Ambiente</th><th>Circuito de iluminação</th><th>Circuito de tomadas</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="note">${ic('lightbulb')} Em "Automático", o programa agrupa pelo limite de VA. Para juntar ambientes próximos, escolha o mesmo circuito (L1, T2...) para eles. O ambiente inteiro vai para o circuito escolhido.</p></section>`;
+}
 const PAGE={
   obra:{
     inputs:()=>{const o=P.obra;return `<section class="card inp-area"><h2>${ic('home')}Dados da obra</h2><div class="grid">
@@ -327,7 +359,7 @@ const PAGE={
       <p class="note">Total em VA (sem fator de potência). </p></section>`
   },
   circ:{
-    inputs:()=>`<section class="card inp-area"><h2>${ic('cable')}Critérios de circuito</h2><div class="grid">
+    inputs:()=>circInputs()+`<section class="card inp-area"><h2>${ic('cable')}Critérios de circuito</h2><div class="grid">
       ${field('Temperatura ambiente (°C)',sel('cfg','temp',Object.keys(FCA),P.cfg.temp))}
       ${field('Máx. VA por circuito de iluminação',inNum('cfg','maxLuz',P.cfg.maxLuz,null,'1'))}
       ${field('Máx. VA por circuito de TUG',inNum('cfg','maxTug',P.cfg.maxTug,null,'1'))}
@@ -335,7 +367,7 @@ const PAGE={
       ${field('Fator de simultaneidade',inNum('cfg','fs',P.cfg.fs,null,'0.01'))}
     </div><p class="note">O programa divide a carga em quantos circuitos forem necessários, sem passar do limite de VA. Os limites são critérios de projeto, não valores da norma. Referência em 220 V: 10 A ≈ 2.200 VA; 16 A ≈ 3.520 VA.</p><p class="note">${ic('lightbulb')} O ponto crítico é o trecho do eletroduto com mais circuitos, geralmente o que sai do quadro. Se a bitola subiu só por causa do agrupamento, separar os circuitos em eletrodutos diferentes costuma resolver.</p></section>`,
     out:()=>`<section class="card"><h2>${ic('cable')}Circuitos</h2>${R.circs.length?`<div class="scroll"><table class="out ctr"><thead><tr><th>Circ.</th><th>Tipo</th><th>Itens</th><th>VA</th><th>Ip (A)</th><th>Ic (A)</th><th class="wrap">Circ. no eletroduto</th><th class="wrap">Máx. circuitos com esta bitola</th><th>Seção</th><th>Disjuntor</th><th>ΔV %</th><th>Fase</th></tr></thead><tbody>
-      ${R.circs.map(c=>`<tr><td>${c.n}</td><td>${c.tipo==='luz'?'Iluminação':c.tipo==='tug'?'TUG':'TUE'}</td><td style="white-space:normal;min-width:180px">${esc(c.refs.join(', '))}</td><td>${c.va}</td><td>${fmt(c.ip,1)}</td><td>${c.ic?fmt(c.ic,1):'—'}</td><td><input class="narrow" type="number" min="1" step="1" data-n data-s="circnc" data-key="${esc(c.key)}" value="${c.nCirc}"></td><td>${c.nMax||'—'}</td><td>${c.sec?c.sec+' mm²':'—'}</td><td>${c.in?c.in+' A':'—'}</td><td>${c.dv!=null?fmt(c.dv,2):'—'}</td><td>${c.fase}</td></tr>`).join('')}
+      ${R.circs.map(c=>`<tr><td>${c.n}</td><td>${c.tipo==='luz'?'Iluminação':c.tipo==='tug'?'TUG':'TUE'} <small class="tag">${c.label}</small></td><td style="white-space:normal;min-width:180px">${esc(c.refs.join(', '))}</td><td>${c.va}</td><td>${fmt(c.ip,1)}</td><td>${c.ic?fmt(c.ic,1):'—'}</td><td><input class="narrow" type="number" min="1" step="1" data-n data-s="circnc" data-key="${esc(c.key)}" value="${c.nCirc}"></td><td>${c.nMax||'—'}</td><td>${c.sec?c.sec+' mm²':'—'}</td><td>${c.in?c.in+' A':'—'}</td><td>${c.dv!=null?fmt(c.dv,2):'—'}</td><td>${c.fase}</td></tr>`).join('')}
       </tbody></table></div>`:'<div class="empty">Sem circuitos. Cadastre ambientes ou equipamentos.</div>'}
       <p class="note">Ip = VA × fs / V. Ic = Ip / (FCA × FCT). FCT pelo número de circuitos no ponto crítico informado em cada linha (padrão: total de circuitos). Máx. circuitos com esta bitola: quantos circuitos podem passar juntos no eletroduto mantendo a seção e o disjuntor. Seção mínima: 1,5 mm² (iluminação), 2,5 mm² (tomadas). Disjuntor: menor valor comercial ≥ Ip e ≤ capacidade corrigida. ΔV = 2·ρ·L·I / (S·V).</p>
       <h2 style="margin-top:1rem">${ic('fact_check')}Verificações</h2>${checksHTML(R.checks)}</section>`
@@ -460,7 +492,7 @@ const PAGE={
 
 /* ===== Eventos ===== */
 document.addEventListener('input',e=>{const t=e.target,s=t.dataset.s;if(!s)return;bind(t,s);if(s==='circnc'){save();return}afterChange(false)});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='fileIn'){return importFile(t)}if(t.id==='presetSel')return;const s=t.dataset.s;if(!s)return;bind(t,s);const structural=s==='room'&&t.dataset.k==='tipo';afterChange(structural||s==='eq'&&t.dataset.k==='room'||s==='sis')});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='fileIn'){return importFile(t)}if(t.id==='presetSel')return;const s=t.dataset.s;if(!s)return;bind(t,s);const structural=s==='room'&&(t.dataset.k==='tipo'||t.dataset.k==='gLuz'||t.dataset.k==='gTug');afterChange(structural||s==='eq'&&t.dataset.k==='room'||s==='sis')});
 function bind(t,s){
   const k=t.dataset.k;let v=t.dataset.n!==undefined?parseFloat(String(t.value).replace(',','.')):t.value;
   if(t.dataset.n!==undefined&&isNaN(v)) v=0;
