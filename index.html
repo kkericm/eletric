@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#bf9000">
-<title>EletriC — Projeto Elétrico Predial</title>
+<title>EletriC</title>
+<link rel="shortcut icon" href="./favicon.png" type="image/x-icon">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=add,delete,download,upload,print,content_copy,bolt,lightbulb,electrical_services,cable,account_tree,summarize,description,table_chart,fact_check,home,warning,check_circle,error,power,info,menu_book,calculate,meeting_room" rel="stylesheet">
 <style>
@@ -127,13 +128,16 @@ function luzSala(r,c){
   return {nbr,pts,perPt,total:perPt*pts};
 }
 /* ===== Tomadas de uso geral (NBR 5410 9.5.2.2) ===== */
-function tugsSala(r,c){
+function tugsQtd(r){
   const t=(TIPOS[r.tipo]||TIPOS['Outro']).tug,P=+r.perim||0;
-  let list=[];
-  if(t==='banheiro') list=[600];
-  else if(t==='cozinha') list=Array(Math.max(1,Math.ceil(P/3.5))).fill(600); // 1 a cada 3,5 m, 600 VA
-  else{ const n=Math.max(1,Math.ceil(P/5)); for(let i=0;i<n;i++) list.push(i<3?100:50); } // 1 a cada 5 m
-  for(let i=0;i<(+r.tugExtra||0);i++) list.push(100);
+  const base=t==='banheiro'?1:t==='cozinha'?Math.max(1,Math.ceil(P/3.5)):Math.max(1,Math.ceil(P/5));
+  return {n:base+(+r.tugExtra||0),umido:t!=='geral'};
+}
+// NBR 5410 (9.5.2.2.2): banheiros, cozinhas, copas e áreas de serviço — 600 VA nas 3 primeiras tomadas de cada ambiente e 100 VA nas demais
+// (600 VA só nas 2 primeiras se o conjunto desses ambientes tiver mais de 6 tomadas); demais ambientes — 100 VA por tomada
+function tugsSala(r,c,nCheia=3){
+  const {n,umido}=tugsQtd(r);
+  const list=Array.from({length:n},(_,i)=>umido&&i<nCheia?600:100);
   return {list,va:list.reduce((a,b)=>a+b,0)};
 }
 /* ===== Empacotamento em circuitos ===== */
@@ -175,7 +179,8 @@ function demanda(p1kw,p2kw,c){
 /* ===== Cálculo geral ===== */
 function calcAll(D){
   const c=D.cfg,V=+c.V||220,fca=FCA[c.temp]??1;
-  const rooms=D.rooms.map(r=>({r,l:luzSala(r,c),t:tugsSala(r,c)}));
+  const totUmido=D.rooms.reduce((s,r)=>{const q=tugsQtd(r);return s+(q.umido?q.n:0)},0),nCheia=totUmido>6?2:3;
+  const rooms=D.rooms.map(r=>({r,l:luzSala(r,c),t:tugsSala(r,c,nCheia)}));
   const nm=r=>r.nome||'Ambiente';
   const luzFix=new Map(),tugFix=new Map(),autoLuz=[],autoTug=[],raw=[];
   const grp=(m,k)=>{if(!m.has(k))m.set(k,{num:+k,refs:new Set(),va:0});return m.get(k)};
@@ -411,7 +416,7 @@ const PAGE={
       const kv=rows=>`<div class="scroll"><table class="m-tab"><tbody>${rows.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>`;
       const pts=rooms.reduce((s,x)=>s+x.l.pts,0),nTug=rooms.reduce((s,x)=>s+x.t.list.length,0);
       const ph=P.sistema.toLowerCase();
-      const dRule=t=>t==='banheiro'?'1 tomada, 600 VA':t==='cozinha'?'1 a cada 3,5 m, 600 VA cada':'1 a cada 5 m; 100 VA nas três primeiras e 50 VA nas demais';
+      const dRule=t=>t==='banheiro'?'1 tomada de 600 VA':t==='cozinha'?'1 a cada 3,5 m; 600 VA nas primeiras e 100 VA nas demais':'1 a cada 5 m; 100 VA cada';
       const tipoOf=n=>{const r=rooms.find(x=>x.nome===n);return r?TIPOS[r.tipo]:null};
       const drList=circs.filter(ci=>ci.tipo==='tug'&&ci.refs.some(n=>tipoOf(n)?.dr)).map(ci=>ci.n);
       const sem=(v,d=2)=>v==null?'—':fmt(v,d);
@@ -432,7 +437,7 @@ const PAGE={
       <p>Cada ambiente recebe os pontos de luz indicados no quadro abaixo, com potência por ponto calculada a partir do mínimo da NBR 5410 (100 VA até 6 m²; acima disso, 60 VA a cada 4 m² inteiros). Os pontos são distribuídos automaticamente entre os circuitos de iluminação, respeitando o limite de ${fmt(c.maxLuz,0)} VA por circuito.</p>
       ${tab(['Ambiente','Pontos de luz','Potência por ponto (VA)','Total (VA)'],rooms.map(x=>[esc(x.r.nome),x.l.pts,x.l.perPt,x.l.total]))}
       <h3>7. Tomadas de uso geral</h3>
-      <p>As tomadas seguem as regras de quantidade e potência mínima da NBR 5410: banheiros com 600 VA; cozinhas e áreas de serviço com uma tomada a cada 3,5 m de perímetro, de 600 VA cada; demais ambientes com uma tomada a cada 5 m de perímetro. Os circuitos são formados automaticamente, respeitando o limite de ${fmt(c.maxTug,0)} VA por circuito.</p>
+      <p>As tomadas seguem as regras de quantidade e potência mínima da NBR 5410: banheiros com 600 VA; cozinhas e áreas de serviço com uma tomada a cada 3,5 m de perímetro, com 600 VA nas três primeiras de cada ambiente (duas, se o conjunto passar de seis tomadas) e 100 VA nas demais; demais ambientes com uma tomada a cada 5 m de perímetro, de 100 VA cada. Os circuitos são formados automaticamente, respeitando o limite de ${fmt(c.maxTug,0)} VA por circuito.</p>
       ${tab(['Ambiente','Regra aplicada','Quantidade','Potência por tomada (VA)'],rooms.map(x=>[esc(x.r.nome),dRule((TIPOS[x.r.tipo]||TIPOS['Outro']).tug==='banheiro'?'banheiro':(TIPOS[x.r.tipo]||TIPOS['Outro']).tug==='cozinha'?'cozinha':'geral'),x.t.list.length,x.t.list.join(', ')||'—']))}
       <h3>8. Equipamentos de uso específico</h3>
       ${P.equip.length?tab(['Equipamento','Potência (VA)','Ambiente'],P.equip.map(e=>[esc(e.nome),fmt(+e.va||0,0),esc(roomName(P,e.room)||'—')])):'<p>Não há equipamentos de uso específico previstos.</p>'}
@@ -454,7 +459,7 @@ const PAGE={
       <p>Potência mínima da NBR 5410: 100 VA para área até 6 m²; acima disso, 100 VA + 60 VA a cada 4 m² inteiros. O total do ambiente é dividido pelos pontos de luz, com mínimo de 100 VA por ponto, arredondado para cima em 10 VA.</p>
       ${tab(['Ambiente','A (m²)','Mín. NBR (VA)','Pontos','VA por ponto','Total (VA)'],rooms.map(x=>[esc(x.r.nome),sem(+x.r.area),x.l.nbr,x.l.pts,x.l.perPt,x.l.total]))}
       <h3>3. Tomadas de uso geral</h3>
-      <p>Quantidade pela regra do tipo de ambiente sobre o perímetro P: banheiro 1 tomada; cozinha e área de serviço ⌈P/3,5⌉ tomadas de 600 VA; demais ambientes ⌈P/5⌉ tomadas, com 100 VA nas três primeiras e 50 VA nas demais.</p>
+      <p>Quantidade pela regra do tipo de ambiente sobre o perímetro P: banheiro 1 tomada; cozinha e área de serviço ⌈P/3,5⌉ tomadas, com 600 VA nas três primeiras (duas, se o conjunto desses ambientes tiver mais de seis tomadas) e 100 VA nas demais; demais ambientes ⌈P/5⌉ tomadas de 100 VA.</p>
       ${tab(['Ambiente','Perímetro (m)','Regra','Quantidade','Total (VA)'],rooms.map(x=>[esc(x.r.nome),sem(+x.r.perim),dRule((TIPOS[x.r.tipo]||TIPOS['Outro']).tug==='banheiro'?'banheiro':(TIPOS[x.r.tipo]||TIPOS['Outro']).tug==='cozinha'?'cozinha':'geral'),x.t.list.length,x.t.va]))}
       <h3>4. Dimensionamento dos circuitos</h3>
       <p>Corrente de projeto: Ip = VA · fs / V. Corrente corrigida: Ic = Ip / (FCA · FCT), com FCT pelo número de circuitos no ponto crítico do eletroduto. Seção: menor bitola com Iz · FCA · FCT ≥ Ip e disjuntor In com Ip ≤ In ≤ Iz · FCA · FCT. Queda de tensão: ΔV % = 200 · ρ · L · Ip / (S · V), com L = ${fmt(c.L,1)} m.</p>
@@ -477,7 +482,7 @@ const PAGE={
     out:()=>`<section class="card"><h2>${ic('menu_book')}Premissas e pontos a conferir</h2>
     <div class="note" style="font-size:.86rem;color:#333">
     <p><b>Iluminação:</b> potência mínima de 100 VA para área até 6 m² e de 100 VA + 60 VA a cada 4 m² inteiros acima disso (NBR 5410, 9.5.2.1.2). Mínimo de 100 VA por ponto de luz.</p>
-    <p><b>Tomadas de uso geral:</b> 600 VA em banheiros, cozinhas e áreas de serviço; 1 tomada a cada 3,5 m (cozinhas) ou 5 m (demais). Para salas e dormitórios, 100 VA nas três primeiras e 50 VA nas demais (NBR 5410, 9.5.2.2). Confira a redação da norma.</p>
+    <p><b>Tomadas de uso geral:</b> mínimo de 100 VA por tomada. Em banheiros, cozinhas, copas e áreas de serviço, 600 VA nas três primeiras tomadas de cada ambiente (duas, se o conjunto tiver mais de seis) e 100 VA nas demais. Quantidade: 1 a cada 3,5 m de perímetro em cozinhas e áreas de serviço, 1 a cada 5 m nos demais (NBR 5410, 9.5.2.2). Confira a redação da norma.</p><p><b>Tomadas de uso específico (TUE):</b> a potência é a do equipamento, sem o mínimo de 100 VA.</p>
     <p><b>Seção mínima:</b> 1,5 mm² para iluminação e 2,5 mm² para tomadas (NBR 5410, 6.2.6).</p>
     <p><b>Capacidade de corrente:</b> valores de referência para PVC, método B1, 70 °C. Confira contra a Tabela 36 da norma antes de emitir ART.</p>
     <p><b>Fatores de correção:</b> FCA para 30 °C, 35 °C, 40 °C, 45 °C e 50 °C. FCT pelo número de circuitos no ponto crítico do eletroduto, informado em cada circuito. Sem informação, o padrão é o total de circuitos (caso mais conservador). Confira as Tabelas 40 e 42.</p>
